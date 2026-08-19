@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hermes Agent 飞书应用 · 内容写作助手</title>
+<meta name="description" content="内容初稿助手：把选题和素材变成大纲与 3000 字初稿，并输出为飞书文档。此页面为产品展示与交互演示，未连接真实 API。">
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#ffffff; --ink:#1a1f36; --muted:#5b6478; --line:#e6e9f2;
+    --brand:#3b82f6; --brand-dark:#1d4ed8; --brand-soft:#eaf1fe;
+    --ok:#16a34a; --ok-soft:#eafaf0; --warn:#d97706; --warn-soft:#fef4e6;
+    --err:#dc2626; --err-soft:#feecec; --radius:14px; --shadow:0 10px 30px rgba(20,30,70,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1060px;margin:0 auto;padding:0 22px}
+  /* nav */
+  nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;gap:18px;height:60px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+  .logo .dot{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#3b82f6,#6366f1);display:grid;place-items:center;color:#fff;font-size:15px}
+  .nav a{margin-left:auto;font-size:13px;color:var(--muted);text-decoration:none}
+  .nav a:hover{color:var(--brand)}
+  /* hero */
+  header{position:relative;overflow:hidden;padding:70px 0 46px;text-align:center}
+  header .glow{position:absolute;inset:0;background:radial-gradient(600px 300px at 50% -60px,rgba(59,130,246,.16),transparent 70%);pointer-events:none}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--brand-dark);background:var(--brand-soft);border:1px solid #d6e4fd;padding:6px 14px;border-radius:999px;margin-bottom:20px}
+  .badge b{font-weight:600}
+  h1{font-size:clamp(30px,5vw,46px);font-weight:800;letter-spacing:-.5px;line-height:1.2}
+  h1 span{background:linear-gradient(90deg,#3b82f6,#6366f1);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{max-width:640px;margin:16px auto 0;color:var(--muted);font-size:15.5px}
+  .cta{display:flex;gap:14px;justify-content:center;margin-top:30px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 22px;border-radius:12px;font-size:14.5px;font-weight:600;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:.18s}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand-dark);transform:translateY(-1px)}
+  .btn.ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+  .btn.ghost:hover{border-color:var(--brand);color:var(--brand)}
+  .stats{display:flex;gap:34px;justify-content:center;margin-top:42px;flex-wrap:wrap}
+  .stat{text-align:center}
+  .stat .num{font-size:26px;font-weight:800;color:var(--brand)}
+  .stat .lbl{font-size:12.5px;color:var(--muted)}
+  /* section */
+  section{padding:56px 0}
+  .kicker{font-size:12.5px;font-weight:700;letter-spacing:2px;color:var(--brand);text-transform:uppercase}
+  h2{font-size:26px;font-weight:800;margin:6px 0 8px}
+  .lead{color:var(--muted);max-width:640px;margin-bottom:30px;font-size:14.5px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  /* workflow */
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .step{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);position:relative}
+  .step .n{width:26px;height:26px;border-radius:50%;background:var(--brand-soft);color:var(--brand-dark);font-weight:700;font-size:13px;display:grid;place-items:center;margin-bottom:10px}
+  .step.done .n{background:var(--brand);color:#fff}
+  .step .t{font-weight:700;font-size:14px}
+  .step .d{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .step .tag{display:inline-block;font-size:11px;margin-top:10px;padding:3px 9px;border-radius:999px;background:var(--ok-soft);color:var(--ok);font-weight:600}
+  .step .tag.warn{background:var(--warn-soft);color:var(--warn)}
+  /* feature grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+  .tile h3{display:flex;align-items:center;gap:9px;font-size:16px;margin-bottom:10px}
+  .tile h3 .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:15px;background:var(--brand-soft);color:var(--brand-dark)}
+  .tile ul{list-style:none}
+  .tile li{font-size:13.5px;color:var(--muted);padding:5px 0 5px 20px;position:relative}
+  .tile li::before{content:"";position:absolute;left:2px;top:13px;width:6px;height:6px;border-radius:50%;background:var(--brand)}
+  .tile li b{color:var(--ink)}
+  /* rules */
+  details{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:10px;overflow:hidden}
+  summary{padding:15px 18px;font-weight:600;font-size:14.5px;cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"+";width:20px;height:20px;border-radius:6px;background:var(--brand-soft);color:var(--brand-dark);display:grid;place-items:center;font-weight:700;transition:.18s}
+  details[open] summary::before{content:"−"}
+  details .body{padding:0 18px 16px;font-size:13.5px;color:var(--muted)}
+  /* boundary */
+  .bnd{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .bnd .tile h3 .ic.no{background:var(--err-soft);color:var(--err)}
+  .bnd .tile li::before{background:var(--err)}
+  .bnd .tile.mid h3 .ic{background:var(--warn-soft);color:var(--warn)}
+  .bnd .tile.mid li::before{background:var(--warn)}
+  /* demo */
+  .demo{display:grid;grid-template-columns:1.05fr .95fr;gap:18px;align-items:start}
+  .chat{display:flex;flex-direction:column;height:620px;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+  .chat-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);background:#fbfcfe}
+  .chat-head .ava{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#3b82f6,#6366f1);display:grid;place-items:center;color:#fff;font-size:16px}
+  .chat-head .name{font-weight:700;font-size:14px}
+  .chat-head .stat{font-size:12px;color:var(--ok);font-weight:600}
+  .msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+  .msg{max-width:82%;padding:10px 13px;border-radius:12px;font-size:13.5px;white-space:pre-wrap;animation:pop .25s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .msg.user{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}
+  .msg.bot{align-self:flex-start;background:#f0f2f8;border-bottom-left-radius:4px}
+  .msg.sys{align-self:center;background:var(--brand-soft);color:var(--brand-dark);font-size:12px;border-radius:999px;padding:5px 13px}
+  .step-line{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);padding:3px 0;animation:pop .25s ease}
+  .step-line .c{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:9px;color:#fff;flex-shrink:0}
+  .step-line.on .c{border-color:var(--brand);border-top-color:transparent;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .step-line.done .c{background:var(--ok);border-color:var(--ok)}
+  .confirm{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
+  .confirm h4{font-size:13.5px;margin-bottom:6px}
+  .confirm .outline{font-size:12.5px;color:var(--muted);background:#f7f8fc;border-radius:8px;padding:10px;margin-bottom:10px;white-space:pre-wrap}
+  .confirm .btns{display:flex;gap:8px}
+  .confirm button{flex:1;padding:8px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:12.5px;font-weight:600;cursor:pointer;transition:.15s}
+  .confirm button.yes{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .confirm button.no:hover{border-color:var(--warn);color:var(--warn)}
+  .input{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#fbfcfe}
+  .input input{flex:1;padding:10px 13px;border:1px solid var(--line);border-radius:10px;font-size:13.5px;outline:none}
+  .input input:focus{border-color:var(--brand)}
+  .input button{padding:10px 18px;border:none;border-radius:10px;background:var(--brand);color:#fff;font-weight:600;cursor:pointer}
+  .input button:disabled{opacity:.5;cursor:not-allowed}
+  /* side panel */
+  .demo-info .tile{margin-bottom:14px}
+  .log{border:1px solid var(--line);border-radius:12px;background:#0f1420;color:#c7d2e4;font-family:Consolas,"Courier New",monospace;font-size:12px;padding:14px 16px;line-height:1.8;overflow-x:auto}
+  .log .ts{color:#64748b}
+  .log .info{color:#7dd3fc}
+  .log .ok{color:#4ade80}
+  /* notice */
+  .notice{display:flex;gap:14px;align-items:flex-start;border:1px solid #d6e4fd;background:var(--brand-soft);border-radius:14px;padding:18px 20px;font-size:13.5px;color:#1e3a8a}
+  .notice .ic{font-size:20px;line-height:1}
+  footer{padding:34px 0;text-align:center;color:var(--muted);font-size:12.5px;border-top:1px solid var(--line);margin-top:10px}
+  footer a{color:var(--brand);text-decoration:none}
+  @media(max-width:860px){.flow{grid-template-columns:repeat(2,1fr)}.demo{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav><div class="wrap nav">
+  <div class="logo"><span class="dot">H</span> Hermes Agent · 飞书应用</div>
+  <a href="#demo">体验 Demo</a>
+</div></nav>
+
+<header>
+  <div class="glow"></div>
+  <div class="wrap">
+    <div class="badge">🪽 已接入飞书 · 私聊 / 群聊 @提及 可用</div>
+    <h1>把「选题 + 素材」变成<br><span>可发布的内容初稿</span></h1>
+    <p class="sub">收到选题和参考素材时，自动抓取内容、提炼素材、生成大纲与初稿，并输出为一份飞书文档。生成大纲后停下等人工确认，再写初稿。</p>
+    <div class="cta">
+      <a class="btn primary" href="#demo">🎮 开始体验 Demo</a>
+      <a class="btn ghost" href="#spec">查看岗位规范</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="num">12→13</div><div class="lbl">工作流步骤（含 1 次人工确认）</div></div>
+      <div class="stat"><div class="num">3000+</div><div class="lbl">初稿字数要求</div></div>
+      <div class="stat"><div class="num">~2.5h→10min</div><div class="lbl">人工耗时对比</div></div>
+      <div class="stat"><div class="num">1 个</div><div class="lbl">飞书文档输出</div></div>
+    </div>
+  </div>
+</header>
+
+<section id="workflow">
+  <div class="wrap">
+    <div class="kicker">Workflow</div>
+    <h2>它是怎么工作的</h2>
+    <p class="lead">13 步流程，其中第 7 步是强制的人工确认点 —— 大纲方向一致才继续写初稿。</p>
+    <div class="flow">
+      <div class="step done"><div class="n">1</div><div class="t">改写选题</div><div class="d">把选题改写为"这篇文章要回答的具体问题"，作为唯一相关度标尺</div></div>
+      <div class="step done"><div class="n">2</div><div class="t">联网抓取</div><div class="d">抓取全部素材链接内容，通读并记录原文原话 + 来源</div></div>
+      <div class="step done"><div class="n">3</div><div class="t">提炼要点</div><div class="d">维护"素材-子问题"清单，标注重要/次要；筛选、合并同类、删无关</div></div>
+      <div class="step done"><div class="n">4</div><div class="t">拟题搭大纲</div><div class="d">2-3 个候选标题（吸引人 + 含核心词），按"提出→展开→解决"组织</div></div>
+      <div class="step"><div class="n">5</div><div class="t">审视大纲</div><div class="d">逐节对照问题体检：跑题节 → 有价值移位 / 无关则删</div></div>
+      <div class="step"><div class="n">6</div><div class="t">等人工确认</div><div class="tag warn">人工兜底</div><div class="d">方向不一致时，人给修改意见，改完大纲再继续</div></div>
+      <div class="step"><div class="n">7</div><div class="t">撰写初稿</div><div class="d">逐节撰写，首句跟素材走；素材不足 → 二次挖掘 / 砍节并节，禁止注水</div></div>
+      <div class="step"><div class="n">8</div><div class="t">校验输出</div><div class="d">总字数 ≥ 3000 + 逐节字数分布；创建飞书文档并命名"选题名-日期"</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="spec">
+  <div class="wrap">
+    <div class="kicker">Spec</div>
+    <h2>岗位规范</h2>
+    <p class="lead">输入范围、输出标准与质量底线。</p>
+    <div class="grid">
+      <div class="tile">
+        <h3><span class="ic">📥</span> 输入范围</h3>
+        <ul>
+          <li><b>选题</b>：用户提供的文字描述</li>
+          <li><b>参考素材</b>：网页链接 / PDF / 聊天记录 / 文档等任意格式，Agent 自行联网抓取</li>
+        </ul>
+      </div>
+      <div class="tile">
+        <h3><span class="ic">📤</span> 输出标准</h3>
+        <ul>
+          <li><b>一份飞书文档</b>（大纲 + 初稿）</li>
+          <li>存放位置：飞书 → 云文档 → 知识库 → 知识库收藏夹</li>
+          <li>命名规范：<b>选题名-日期</b></li>
+        </ul>
+      </div>
+      <div class="tile">
+        <h3><span class="ic">✅</span> 质量标准</h3>
+        <ul>
+          <li>素材要点覆盖完整，能回答选题问题的要点不遗漏</li>
+          <li>大纲含标题与结构层级（标题 / 小标题 / 分点）</li>
+          <li>初稿为完整段落文章，<b>3000 字以上</b></li>
+          <li>文档创建在正确位置</li>
+        </ul>
+      </div>
+    </div>
+    <div style="height:20px"></div>
+    <div class="kicker">Self-check</div>
+    <h2>自检规则</h2>
+    <p class="lead">每次执行前的关键判断点（点击展开）。</p>
+    <details><summary>筛选：以"改写后的具体问题"为唯一标尺</summary><div class="body">直接回应 → 保留；间接信息 → 可用；通读无段落可答 → 放弃。素材再强，不相关一律筛掉，不破例。</div></details>
+    <details><summary>记录：原文原话 + 来源</summary><div class="body">核心要点按原文原话记录并标注来源；只记三类：能改变结论的数据、可引用的观点、具体案例；无来源的要点视为无效。</div></details>
+    <details><summary>合并：语义同源，保留更具体</summary><div class="body">先合并同类再删无关；两条冲突时保留"更具体"者（数据更精确、细节更完整）。</div></details>
+    <details><summary>大纲：骨架来自子问题层级</summary><div class="body">重要子问题 → 小标题；次要 → 背景段。不跟素材物理顺序，禁止排成"素材清单"。重要标记过多导致过载时，以选题主问题收敛。</div></details>
+    <details><summary>初稿与检查：字数 + 分布</summary><div class="body">首句跟素材走、不套模板；总字数 ≥ 3000 <b>且</b>逐节字数分布均衡（过渡/引出结论节允许短）。</div></details>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="kicker">Boundaries</div>
+    <h2>能力边界</h2>
+    <p class="lead">哪些它做不了、哪些需要人介入、哪些是已知限制。</p>
+    <div class="bnd">
+      <div class="tile">
+        <h3><span class="ic no">⛔</span> 不做的事</h3>
+        <ul>
+          <li>不直接发布文章</li>
+          <li>不自己决定选题</li>
+          <li>不做设计排版</li>
+          <li>不处理敏感信息</li>
+          <li>大纲未确认前不写初稿</li>
+          <li>不为凑字数灌水</li>
+        </ul>
+      </div>
+      <div class="tile mid">
+        <h3><span class="ic">🤝</span> 需要人工介入</h3>
+        <ul>
+          <li>大纲方向与选题不一致时 → 人给修改意见，改完再写初稿</li>
+          <li>素材抓取失败 → 人补充素材或重发链接</li>
+          <li>素材撑不起某节 → 二次挖掘仍不足则砍节并节（人工知晓）</li>
+        </ul>
+      </div>
+      <div class="tile">
+        <h3><span class="ic">⚠️</span> 已知限制</h3>
+        <ul>
+          <li>飞书文档由 bot 创建后归属 bot，他人可编辑需在文档内添加协作者</li>
+          <li>同一飞书应用不能同时被两个 Agent Profile 使用</li>
+          <li>群聊需 @提及 才响应</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="kicker">Demo</div>
+    <h2>体验 Demo</h2>
+    <p class="lead">在左侧聊天窗模拟一次完整任务：抓取 → 提炼 → 大纲 → 人工确认 → 初稿。⬅ 这是前端模拟，不会真实调用任何 API。</p>
+    <div class="demo">
+      <div class="chat">
+        <div class="chat-head">
+          <div class="ava">🤖</div>
+          <div>
+            <div class="name">Hermes Agent 飞书应用</div>
+            <div class="stat">● 在线 · 演示模式</div>
+          </div>
+        </div>
+        <div class="msgs" id="msgs">
+          <div class="msg bot">你好，我是内容初稿助手 🪽<br>把「选题 + 素材」变成大纲与 3000 字初稿，再输出为飞书文档。<br>试试发送下面的样例，或输入你自己的选题和素材链接。</div>
+        </div>
+        <div class="input">
+          <input id="inp" placeholder="选题：... 素材：https://..." disabled>
+          <button id="send" disabled>发送</button>
+        </div>
+      </div>
+      <div class="demo-info">
+        <div class="tile">
+          <h3><span class="ic">▶</span> 快捷样例</h3>
+          <ul>
+            <li><a href="#" data-demo="s1">样例 1：AI 写作工具盘点（含大纲确认）</a></li>
+            <li><a href="#" data-demo="s2">样例 2：素材不足，触发砍节并节</a></li>
+          </ul>
+        </div>
+        <div class="tile">
+          <h3><span class="ic">📜</span> 真实运行日志（带时间戳）</h3>
+          <div class="log">
+<span class="ts">2026-08-19 15:11:35</span> <span class="info">Inbound dm message received</span> ... text='你好，你是谁'<br>
+<span class="ts">2026-08-19 15:11:52</span> <span class="ok">response ready</span>: feishu time=15.1s response=302 chars<br>
+<span class="ts">2026-08-19 15:23:14</span> <span class="info">Inbound group message received</span> ... text='测试'<br>
+<span class="ts">2026-08-19 15:23:25</span> <span class="ok">response ready</span>: feishu time=9.3s response=242 chars
+          </div>
+        </div>
+        <div class="tile">
+          <h3><span class="ic">🛡</span> 本页免责声明</h3>
+          <p style="font-size:12.5px;color:var(--muted)">这是<b>产品展示与交互演示</b>页面：纯前端实现，未连接任何真实 API，不发送真实消息，不读取你的数据，也不暴露飞书应用权限。真实的 Agent 通过私聊或群里 @提及飞书应用触发。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="notice"><span class="ic">ℹ️</span>
+      <div><b>想在自己的账号里复现这个 Agent？</b> 它由 Hermes Agent + 飞书 Bot 构成：创建独立 Profile（contentwriter）→ 扫码创建飞书应用 → 开通 docx/sheets/bitable/drive 权限并发布 → 启动 gateway → 飞书私聊或群里 @提及 发送"选题 + 素材"即可。完整步骤见随附的《Agent 使用说明书》。</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Hermes Agent 飞书应用 · 内容写作助手 — 展示与演示页面 · 本页未连接真实 API
+  </div>
+</footer>
+
+<script>
+(function(){
+  var msgs=document.getElementById('msgs'), inp=document.getElementById('inp'), send=document.getElementById('send');
+  var busy=false;
+  function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+  function add(cls,html){var d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
+  function addSys(t){var d=document.createElement('div');d.className='msg sys';d.textContent=t;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
+  function addLine(cls,html){var d=document.createElement('div');d.className='step-line '+cls;d.innerHTML=html;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d;}
+  function line(html,state){return '<span class="c"></span>'+html;}
+  function setState(el,cls){el.className='step-line '+cls;}
+  function setOk(el){el.querySelector('.c').innerHTML='✓';el.className='step-line done';}
+
+  async function runDemo(text, scenario){
+    busy=true;inp.disabled=true;send.disabled=true;
+    add('user',text.replace(/</g,'&lt;'));
+    await sleep(600);
+    addSys('已收到任务，开始处理 …');
+    await sleep(500);
+
+    var l1=addLine(line('改写选题为一句具体问题'),'on');await sleep(700);setOk(l1);
+    var l2=addLine(line('联网抓取素材内容（3 个链接）'),'on');await sleep(900);setOk(l2);
+    var l3=addLine(line('提炼核心要点（记录 12 条，原文原话 + 来源）'),'on');await sleep(900);setOk(l3);
+    var l4=addLine(line('筛选 · 合并同类 · 删除无关（保留 8 条）'),'on');await sleep(800);setOk(l4);
+    var l5=addLine(line('拟定候选标题 + 搭建大纲（提出→展开→解决）'),'on');await sleep(900);setOk(l5);
+
+    add('bot','<b>大纲已生成，等你确认：</b>');
+    var cf=document.createElement('div');cf.className='confirm';
+    cf.innerHTML='<h4>标题：《AI 写作工具大盘点：谁真的能替你写稿？》</h4>'+
+      '<div class="outline">一、提出问题：AI 写作工具解决了什么\n二、展开：主流工具能力对比（要点 + 数据）\n三、展开：适用场景与选型建议\n四、解决：落地建议与避坑清单</div>'+
+      '<div class="btns"><button class="yes">方向一致，继续</button><button class="no">方向偏了，修改</button></div>';
+    msgs.appendChild(cf);msgs.scrollTop=msgs.scrollHeight;
+    var result=await new Promise(function(res){
+      cf.querySelector('.yes').onclick=function(){res(true);};
+      cf.querySelector('.no').onclick=function(){res(false);};
+    });
+    cf.querySelector('.btns').innerHTML='<div style="flex:1;text-align:center;font-size:12.5px;color:var(--muted)">'+(result?'已确认 ✓':'按修改意见调整大纲 ✓')+'</div>';
+    await sleep(700);
+
+    if(!result){
+      addSys('人工兜底生效：根据意见修正大纲后重新审视');
+      await sleep(700);
+    }
+    var l6=addLine(line('按确认后的大纲逐节撰写初稿'),'on');await sleep(1400);setOk(l6);
+
+    if(scenario==='s2'){
+      addSys('第 3 节素材不足 → 二次挖掘 → 仍不足 → 砍节并节（禁止注水）');
+      await sleep(900);
+    }
+    var l7=addLine(line('检查初稿：总字数 3,428 ≥ 3000 ✓ · 逐节字数分布均衡 ✓'),'on');await sleep(900);setOk(l7);
+    var l8=addLine(line('创建飞书文档：命名「AI 写作工具盘点-2026-08-19」→ 知识库收藏夹'),'on');await sleep(1000);setOk(l8);
+
+    add('bot','✅ 已完成！<br>飞书文档已创建：<b>「AI 写作工具盘点-2026-08-19」</b><br>位置：云文档 → 知识库 → 知识库收藏夹<br><span style="color:var(--muted)">（演示模式：未真实创建文档）</span>');
+    busy=false;inp.disabled=false;send.disabled=false;
+  }
+
+  document.querySelectorAll('[data-demo]').forEach(function(a){
+    a.addEventListener('click',function(e){e.preventDefault();
+      if(busy)return;
+      var s=a.getAttribute('data-demo');
+      runDemo(s==='s2'
+        ?'选题：AI 写作工具盘点\n素材：https://example.com/tool1 https://example.com/tool2'
+        :'选题：AI 写作工具盘点\n素材：https://example.com/tool1 https://example.com/tool2 https://example.com/tool3', s);
+    });
+  });
+  send.addEventListener('click',function(){var v=inp.value.trim();if(v&&!busy){runDemo(v,'s1');}});
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){send.click();}});
+  setTimeout(function(){inp.disabled=false;send.disabled=false;},800);
+})();
+</script>
+</body>
+</html>
